@@ -51,6 +51,10 @@
     "url": "https://github.com/quicio/speck/issues"
   },
   "homepage": "https://github.com/quicio/speck",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "access": "restricted"
+  },
   "dependencies": {
     "chalk": "5.3.0",
     "gray-matter": "4.0.3",
