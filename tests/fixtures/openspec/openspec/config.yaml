@@ -1,0 +1,8 @@
+context: |
+  Tech stack: TypeScript 5.6, React 18.3.
+  Package manager: pnpm.
+
+rules:
+  specs:
+    - "Prefer user-facing product behavior over internal mechanics."
+
