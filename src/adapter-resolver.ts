@@ -31,10 +31,12 @@ import {
 } from './config/source.js';
 
 export interface ResolveAndLoadOptions {
-  /** Pre-loaded source config; if absent, loadConfig() runs. */
-  config?: SourceConfig;
+  /** Pre-loaded source config; if absent, loadConfig() runs. May be null
+   *  (representing "loaded but empty"); consumers should treat both `undefined`
+   *  and `null` as "no config". */
+  config?: SourceConfig | null | undefined;
   /** CLI flag override. */
-  cliFlag?: string;
+  cliFlag?: string | undefined;
 }
 
 export async function resolveAndLoad(
