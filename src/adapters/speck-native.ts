@@ -10,9 +10,7 @@
  */
 import { access, readFile, readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import matter from 'gray-matter';
-import { z } from 'zod';
+import { extractFrontmatter } from '../util/fm.js';
 import {
   frontmatterSchema,
   type ParsedDoc,
@@ -57,9 +55,9 @@ async function tryReadFile(path: string): Promise<string | null> {
 }
 
 /**
- * Parse one file with gray-matter, normalizing CRLF, then validate
- * with the v0.1.0 zod schema. Returns the parsed document on success
- * or a Diagnostic on failure (it never throws for per-file errors).
+ * Parse one file with our js-yaml-based frontmatter extractor,
+ * then validate with the v0.1.0 zod schema. The result is a
+ * discriminated union; per-file errors never throw.
  * The two branches are discriminated by the `severity` field, which
  * is mandatory on Diagnostic and absent on ParsedDoc.
  */
@@ -79,6 +77,7 @@ async function parseOne(filepath: string): Promise<ParseResult> {
       ),
     };
   }
+  // Strict v0.1.0 check: must start with the standard YAML fence.
   if (!raw.startsWith('---\n') && !raw.startsWith('---\r\n')) {
     return {
       ok: false,
@@ -89,8 +88,22 @@ async function parseOne(filepath: string): Promise<ParseResult> {
       ),
     };
   }
-  const parsed = matter(raw);
-  const result = frontmatterSchema.safeParse(parsed.data);
+  const fm = extractFrontmatter(raw);
+  if (Object.keys(fm.data).length === 0 && !fm.body.trimStart().startsWith('#')) {
+    // Fence was present but contained empty / unparseable YAML —
+    // preserve v0.1.0 behaviour by surfacing invalid-status.
+    // (extractFrontmatter swallows YAML parse errors and returns {}; this
+    // branch catches the case where the user had a fence but no fields.)
+    return {
+      ok: false,
+      diagnostic: diagError(
+        'speck-native',
+        'speck-native/invalid-status',
+        `Invalid frontmatter in ${filepath}: no fields parsed`,
+      ),
+    };
+  }
+  const result = frontmatterSchema.safeParse(fm.data);
   if (!result.success) {
     return {
       ok: false,
@@ -104,7 +117,7 @@ async function parseOne(filepath: string): Promise<ParseResult> {
   const doc: ParsedDoc = {
     filepath,
     frontmatter: result.data,
-    body: parsed.content,
+    body: fm.body,
   };
   return { ok: true, doc };
 }

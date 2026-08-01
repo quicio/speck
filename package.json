@@ -1,7 +1,7 @@
 {
   "name": "@quicio/speck",
-  "version": "0.1.0",
-  "description": "Spec/ADR/milestone/task dashboard for spec-driven projects. Reads Markdown with frontmatter and renders an ASCII dashboard.",
+  "version": "0.2.0",
+  "description": "Multi-convention docs dashboard. Indexes Speck-native, GitHub Spec Kit, and OpenSpec markdown into a single ASCII dashboard.",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -37,6 +37,10 @@
     "tracker",
     "dashboard",
     "markdown",
+    "openspec",
+    "spec-kit",
+    "multi-convention",
+    "adapter",
     "quicio"
   ],
   "license": "MIT",
