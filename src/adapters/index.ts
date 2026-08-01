@@ -18,3 +18,14 @@ export {
   runAdapter,
   DEFAULT_ADAPTER_TIMEOUT_MS,
 } from './contract.js';
+
+// Side-effect imports: each adapter auto-registers itself in the
+// global registry at module-load time. Importing them here makes the
+// barrel the single entry point CLI / resolvers should depend on,
+// so adapters are guaranteed to be registered before the registry is
+// consulted. The `void` calls satisfy noUnusedLocals without affecting
+// anything.
+import './speck-native.js';
+import './github-spec-kit.js';
+import './openspec.js';
+void /* always-on registration */ 0;
