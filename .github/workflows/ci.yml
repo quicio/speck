@@ -18,7 +18,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test -- --coverage
+      - run: pnpm test:coverage
       - run: pnpm build
       # The CLI binary is exercised by tests/cli.test.ts (child_process
       # integration). No additional smoke step here — running the CLI
