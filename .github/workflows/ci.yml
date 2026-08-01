@@ -18,8 +18,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test:coverage
       - run: pnpm build
+      - run: pnpm test:coverage
       # The CLI binary is exercised by tests/cli.test.ts (child_process
       # integration). No additional smoke step here — running the CLI
       # from /tmp in CI would always fail (no workspace), which would
