@@ -1,0 +1,30 @@
+# Example speck.config.yaml for a multi-convention workspace.
+#
+# Drop this file at the repository root (or set SPECK_CONFIG_PATH to
+# point at it) to declare which conventions the dashboard should pick
+# up. Without this file, speck auto-detects every built-in adapter.
+
+conventions:
+  # Speck-native v0.1.0 layout: pnpm-workspace.yaml plus
+  # specs/adr/milestones/tasks.
+  - id: speck-native
+    enabled: true
+
+  # GitHub Spec Kit: .specify/ plus specs/<###-feature>/{spec,plan,tasks}.
+  # Detected when .specify exists or numbered feature dirs are present.
+  - id: github-spec-kit
+    enabled: true
+
+  # OpenSpec: openspec/changes/<name>/ plus openspec/specs/<capability>/.
+  # Toggle off here if you keep the changes/ directory around for
+  # archival reasons but do not want it surfaced.
+  - id: openspec
+    enabled: true
+
+# Output preferences. The CLI also accepts --json on the command line,
+# which overrides output.json for that run.
+output:
+  json: false           # default: false (ASCII dashboard)
+  asciiColor: true      # default: true; set to false for plain-text logs
+
+# Per-adapter overrides would land here in a future minor release.
