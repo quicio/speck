@@ -1,8 +1,14 @@
 # @quicio/speck
 
-Spec/ADR/milestone/task dashboard for spec-driven projects. Reads Markdown files with a standardized frontmatter schema and renders an ASCII dashboard.
+Multi-convention documentation dashboard. Reads Markdown from Speck-native,
+GitHub Spec Kit, and OpenSpec sources and renders a single ASCII dashboard.
+Speck is a **read-only indexer/validator/visualizer** — it never modifies your
+documents.
 
-`@quicio/speck` is language- and domain-agnostic. It does not know about your project's content — it knows about your project's **structure**: specs, ADRs, milestones, tasks.
+`@quicio/speck` is language- and domain-agnostic. It does not know about your
+project's content — it knows about your project's **structure**: how the four
+built-in conventions organize documents, and how those documents relate to
+each other.
 
 ## Install
 
@@ -10,15 +16,93 @@ Spec/ADR/milestone/task dashboard for spec-driven projects. Reads Markdown files
 pnpm add -D @quicio/speck
 ```
 
-## Usage
+Requires Node ≥ 22.23.1.
 
-Once installed, run:
+## Quick start
 
 ```bash
 pnpm speck
 ```
 
-The CLI walks up from the current directory looking for a Stratum-style workspace (a `pnpm-workspace.yaml` and a `specs/` directory). When found, it reads `specs/`, `adr/`, `milestones/`, and `tasks/` and renders the dashboard.
+The CLI walks up from the current directory looking for a `pnpm-workspace.yaml`
+(Stratum-style root). When found, it auto-detects which conventions apply and
+renders the combined dashboard. The graph can also be emitted as JSON:
+
+```bash
+pnpm speck --json > dashboard.json
+```
+
+See [`docs/conventions.md`](docs/conventions.md) for the layout details of each
+built-in convention and the reference for `speck.config.yaml`.
+
+## Conventions
+
+| Convention id        | Layout it indexes                                                                          |
+|----------------------|-------------------------------------------------------------------------------------------|
+| `speck-native`       | v0.1.0 Speck schema (the bundled `pnpm-workspace.yaml` + `specs/adr/milestones/tasks` tree) |
+| `github-spec-kit`    | Spec Kit: `specs/[###-feature]/{spec,plan,tasks}.md` + `.specify/memory/constitution.md`   |
+| `openspec`           | OpenSpec: `openspec/changes/<name>/...` + `openspec/specs/<capability>/spec.md`            |
+
+Each convention is implemented as an `Adapter` (see
+[`src/adapters`](src/adapters)). All adapters run by default; restrict with
+`--convention=<id>` or a `speck.config.yaml` file.
+
+## Custom adapters
+
+Plugin authors can register their own adapter by importing the
+`adapterRegistry` and calling `register(adapter)`. The CLI will pick the adapter
+up when it's reachable from a `speck.config.yaml` or the registry at startup.
+
+## API
+
+v0.1.0 symbols (`parseFrontmatter`, `parseAll`, `aggregate`,
+`calculateMilestoneProgress`, `renderDashboard`) continue to work and are
+additive with the new multi-convention API:
+
+```ts
+import {
+  resolveAndLoad,
+  renderCanonicalGraph,
+} from '@quicio/speck';
+
+const graph = await resolveAndLoad('/path/to/workspace');
+const dashboard = renderCanonicalGraph(graph);
+```
+
+The new types (`CanonicalArtifact`, `Relation`, `Diagnostic`, `CanonicalGraph`)
+live in `src/canonical/` and are re-exported from the package root.
+
+## Conventions file
+
+Declare which conventions apply in a workspace by adding a `speck.config.yaml`:
+
+```yaml
+conventions:
+  - id: speck-native
+    enabled: true
+  - id: github-spec-kit
+    enabled: true
+  - id: openspec
+    enabled: true
+```
+
+Override the config path with the `SPECK_CONFIG_PATH` environment variable.
+See [`examples/speck.config.yaml`](examples/speck.config.yaml) for a more
+detailed example.
+
+## CLI flags
+
+| Flag                      | Description                                                          |
+|--------------------------|----------------------------------------------------------------------|
+| `--convention=<id>`       | Restrict detection to a single adapter (built-in ids shown by `--help`). |
+| `--json`                  | Print the canonical graph as JSON instead of the ASCII dashboard.    |
+| `-h, --help`              | Show the help block.                                                 |
+
+Exit code is `0` when no error-diagnostics are present, `1` otherwise.
+
+## License
+
+MIT.
 
 ## Frontmatter schema
 
