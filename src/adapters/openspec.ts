@@ -204,6 +204,9 @@ class OpenSpecAdapter implements ConventionAdapter {
       }
       for (const d of dirs) {
         if (!d.isDirectory()) continue;
+        // `archive/` is the special container for archived changes; it
+        // is processed below, never as a top-level change.
+        if (d.name === 'archive') continue;
         const changeId = `openspec/${d.name}`;
         liveChangeIds.add(changeId);
         const result = await this.loadChangeFolder(join(changesDir, d.name), d.name, 'active', contextPresent);
@@ -226,9 +229,11 @@ class OpenSpecAdapter implements ConventionAdapter {
         if (!d.isDirectory()) continue;
         const m = ARCHIVE_PREFIX_RE.exec(d.name);
         const originalName = m?.[2] ? m[2] : d.name;
+        // Use the literal archive folder name as the change identifier to
+        // avoid collisions with the live `openspec/<originalName>` id.
         const result = await this.loadChangeFolder(
           join(archiveDir, d.name),
-          originalName,
+          d.name,
           'archived',
           contextPresent,
         );
@@ -266,7 +271,10 @@ class OpenSpecAdapter implements ConventionAdapter {
         const title = h1?.[1]?.trim() ?? d.name;
         const reqs = parseOpenSpecRequirement(fm.body);
         for (const req of reqs) {
-          const reqId = `openspec/${d.name}/${req.name}`;
+          // Long-lived requirement ids are namespaced as
+          // openspec/specs/<capability>/<requirement> so they don't collide
+          // with in-change requirement ids (which begin with the change name).
+          const reqId = `openspec/specs/${d.name}/${req.name}`;
           const reqBody = `### Requirement: ${req.name}\n${req.body}`;
           try {
             const a = parseCanonical({
