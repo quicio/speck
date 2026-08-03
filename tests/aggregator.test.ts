@@ -26,7 +26,6 @@ const fixtures: ParsedDoc[] = [
 describe('aggregate', () => {
   it('groups specs by milestone', () => {
     const result = aggregate(fixtures);
-    // biome-ignore lint/complexity/useLiteralKeys: Record<string, ...> index signature
     const m1 = result.milestones['M1'];
     expect(m1).toBeDefined();
     if (!m1) return;
@@ -37,7 +36,6 @@ describe('aggregate', () => {
   it('separates adrs from specs/tasks/milestones', () => {
     const result = aggregate(fixtures);
     expect(result.adrs.length).toBe(0);
-    // biome-ignore lint/complexity/useLiteralKeys: Record<string, ...> index signature
     const m1 = result.milestones['M1'];
     expect(m1?.specs.length).toBe(1);
   });
@@ -79,7 +77,6 @@ describe('aggregate', () => {
       } satisfies Frontmatter,
       body: '',
     };
-    // biome-ignore lint/complexity/useLiteralKeys: index signature
     const group = aggregate([milestone, domain, impl]).milestones['M1'];
     expect(group).toBeDefined();
     if (group) expect(calculateMilestoneProgress(group)).toBe(100);
@@ -100,7 +97,6 @@ describe('aggregate', () => {
       body: '',
     };
     const mixed = [...fixtures, legacy];
-    // biome-ignore lint/complexity/useLiteralKeys: index signature
     const group = aggregate(mixed).milestones['M1'];
     expect(group).toBeDefined();
     if (group) expect(calculateMilestoneProgress(group)).toBe(50);

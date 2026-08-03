@@ -35,3 +35,8 @@ coverage/
 .stratum/
 snapshots/
 out/
+
+# Temp fixtures created by tests at runtime
+tests/fixtures/_tmp_config/
+tests/fixtures/_mixed_workspace/
+examples/custom-adapter/.tmp-malformed-changelog/

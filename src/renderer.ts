@@ -47,6 +47,10 @@ function formatPct(pct: number): string {
   return `${String(Math.round(pct)).padStart(3)}%`;
 }
 
+/**
+ * @deprecated Use `renderCanonicalGraph(graph)` instead. Removal
+ * scheduled for 0.4.0.
+ */
 export function renderDashboard(agg: Aggregated): string {
   const lines: string[] = [];
   const date = new Date().toISOString().slice(0, 10);
@@ -258,7 +262,6 @@ function renderSpeckNativeSection(
 function computeSpeckNativeMsProgress(specs: CanonicalArtifact[]): number {
   const impls = specs.filter((s) => {
     const dataAny = s.data as Record<string, unknown>;
-    // biome-ignore lint/complexity/useLiteralKeys: bracket access required by TS strict.
     return dataAny['kind'] !== 'domain';
   });
   if (impls.length === 0) return 0;

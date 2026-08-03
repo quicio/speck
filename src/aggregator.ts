@@ -12,6 +12,13 @@ export interface Aggregated {
   orphans: ParsedDoc[]; // specs/tasks without a milestone
 }
 
+/**
+ * @deprecated Use `resolveAndLoad` and the canonical graph instead.
+ * The v0.1.0 `aggregate` helper groups native docs by milestone;
+ * `resolveAndLoad` produces the same information in
+ * `CanonicalArtifact.data` and `Relation` edges. Removal scheduled
+ * for 0.4.0.
+ */
 export function aggregate(docs: ParsedDoc[]): Aggregated {
   const milestones: Record<string, MilestoneGroup> = {};
   const adrs: ParsedDoc[] = [];
@@ -52,6 +59,10 @@ export function aggregate(docs: ParsedDoc[]): Aggregated {
   return { milestones, adrs, orphans };
 }
 
+/**
+ * @deprecated Use `resolveAndLoad` and read `data.progress` from the
+ * milestone artifact. Removal scheduled for 0.4.0.
+ */
 export function calculateMilestoneProgress(group: MilestoneGroup): number {
   // Only Implementation Specs count toward milestone delivery progress.
   // Domain Specs define behavior; they have no implementation of their

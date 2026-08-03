@@ -127,10 +127,21 @@ class GitHubSpecKitAdapter implements ConventionAdapter {
     return r.detected;
   }
 
-  async load(root: string, _opts: AdapterLoadOptions): Promise<LoadResult> {
+  async load(root: string, opts: AdapterLoadOptions): Promise<LoadResult> {
+    const signal = opts.signal;
     const diagnostics: Diagnostic[] = [];
     const artifacts: CanonicalArtifact[] = [];
     const relations: Relation[] = [];
+    const timedOut = (): Diagnostic => ({
+      severity: 'warning',
+      code: `${this.id}/timeout`,
+      message: `Adapter '${this.id}' timed out while indexing ${root}`,
+      adapterId: this.id,
+    });
+
+    if (signal?.aborted) {
+      return { artifacts, relations, diagnostics: [timedOut()] };
+    }
 
     // 1. Constitution first so we can attach relations from feature → constitution.
     let constitutionId: string | null = null;
@@ -176,6 +187,10 @@ class GitHubSpecKitAdapter implements ConventionAdapter {
       }
     }
     for (const f of features) {
+      if (signal?.aborted) {
+        diagnostics.push(timedOut());
+        break;
+      }
       if (!f.isDirectory() || !isNumberedFeatureDir(f.name)) continue;
       const featurePath = join(specsDir, f.name);
       const specMd = await readOrNull(join(featurePath, 'spec.md'));

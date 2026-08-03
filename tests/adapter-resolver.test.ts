@@ -3,7 +3,7 @@ import { writeFile, mkdir, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveAndLoad } from '../src/adapter-resolver.js';
-import { adapterRegistry } from '../src/adapters/contract.js';
+import { adapterRegistry, type ConventionAdapter } from '../src/adapters/contract.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MIXED = resolve(HERE, 'fixtures/_mixed_workspace');
@@ -196,5 +196,49 @@ tags: []
     expect(ids).toContain('speck-native');
     expect(ids).toContain('github-spec-kit');
     expect(ids).toContain('openspec');
+  });
+
+  it('forwards a caller-provided AbortSignal to every adapter', async () => {
+    let sawSignal: AbortSignal | undefined;
+    const spy: ConventionAdapter = {
+      id: 'phase-spy',
+      displayName: 'Spy',
+      detect: async () => true,
+      load: (_root: string, opts) => {
+        sawSignal = opts.signal;
+        return Promise.resolve({ artifacts: [], relations: [], diagnostics: [] });
+      },
+    };
+    adapterRegistry.register(spy);
+    try {
+      const controller = new AbortController();
+      await resolveAndLoad('/tmp', { signal: controller.signal, cliFlag: 'phase-spy' });
+      expect(sawSignal).toBe(controller.signal);
+    } finally {
+      adapterRegistry.clear();
+      // Re-register built-ins so other tests in the file are unaffected.
+      await import('../src/adapters/index.js');
+    }
+  });
+
+  it('returns a timeout warning when a hung adapter is in scope', async () => {
+    const hung: ConventionAdapter = {
+      id: 'phase-hung',
+      displayName: 'Hung',
+      detect: async () => true,
+      load: () => new Promise<{ artifacts: []; relations: []; diagnostics: [] }>(() => {}),
+    };
+    adapterRegistry.register(hung);
+    try {
+      const g = await resolveAndLoad('/tmp', {
+        signal: AbortSignal.timeout(40),
+        cliFlag: 'phase-hung',
+      });
+      expect(g.artifacts).toEqual([]);
+      expect(g.diagnostics.map((d) => d.code)).toContain('phase-hung/timeout');
+    } finally {
+      adapterRegistry.clear();
+      await import('../src/adapters/index.js');
+    }
   });
 });

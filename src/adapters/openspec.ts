@@ -169,11 +169,21 @@ class OpenSpecAdapter implements ConventionAdapter {
     return hasOpenSpecLayout(root);
   }
 
-  async load(root: string, _opts: AdapterLoadOptions): Promise<LoadResult> {
+  async load(root: string, opts: AdapterLoadOptions): Promise<LoadResult> {
+    const signal = opts.signal;
     const diagnostics: Diagnostic[] = [];
     const artifacts: CanonicalArtifact[] = [];
     const relations: Relation[] = [];
+    const timedOut = (): Diagnostic => ({
+      severity: 'warning',
+      code: `${this.id}/timeout`,
+      message: `Adapter '${this.id}' timed out while indexing ${root}`,
+      adapterId: this.id,
+    });
     let contextPresent = false;
+    if (signal?.aborted) {
+      return { artifacts, relations, diagnostics: [timedOut()] };
+    }
     // config.yaml: optional context.
     const cfgRaw = await readOrNull(join(root, 'openspec/config.yaml'));
     if (cfgRaw !== null) {
@@ -203,6 +213,10 @@ class OpenSpecAdapter implements ConventionAdapter {
         diagnostics.push(diagWarning(this.id, `${this.id}/read-error`, `Failed to read ${changesDir}`));
       }
       for (const d of dirs) {
+        if (signal?.aborted) {
+          diagnostics.push(timedOut());
+          break;
+        }
         if (!d.isDirectory()) continue;
         // `archive/` is the special container for archived changes; it
         // is processed below, never as a top-level change.
@@ -226,6 +240,10 @@ class OpenSpecAdapter implements ConventionAdapter {
         /* ignore */
       }
       for (const d of dirs) {
+        if (signal?.aborted) {
+          diagnostics.push(timedOut());
+          break;
+        }
         if (!d.isDirectory()) continue;
         const m = ARCHIVE_PREFIX_RE.exec(d.name);
         const originalName = m?.[2] ? m[2] : d.name;
@@ -262,6 +280,10 @@ class OpenSpecAdapter implements ConventionAdapter {
         diagnostics.push(diagWarning(this.id, `${this.id}/read-error`, `Failed to read ${specsDir}`));
       }
       for (const d of dirs) {
+        if (signal?.aborted) {
+          diagnostics.push(timedOut());
+          break;
+        }
         if (!d.isDirectory()) continue;
         const specPath = join(specsDir, d.name, 'spec.md');
         const raw = await readOrNull(specPath);

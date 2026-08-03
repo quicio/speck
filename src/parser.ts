@@ -1,26 +1,35 @@
+/**
+ * @deprecated Use `resolveAndLoad` and `Diagnostic` instead. The
+ * throwing v0.1.0 API will be removed in 0.4.0.
+ */
 import { readFile, readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import matter from 'gray-matter';
+import { extractFrontmatter } from './util/fm.js';
 import { frontmatterSchema, type ParsedDoc } from './types.js';
 
+/**
+ * @deprecated Use `resolveAndLoad` and `Diagnostic` instead. The
+ * throwing v0.1.0 API will be removed in 0.4.0.
+ */
 export async function parseFrontmatter(input: string | URL): Promise<ParsedDoc> {
   const filepath = input instanceof URL ? fileURLToPath(input) : input;
   const raw = await readFile(filepath, 'utf-8');
 
-  // Reject gray-matter language engines. Tracking documents are YAML only.
+  // Strict v0.1.0 check: must start with the standard YAML fence.
   if (!raw.startsWith('---\n') && !raw.startsWith('---\r\n')) {
     throw new Error(`Expected standard YAML frontmatter in ${filepath}`);
   }
-  const parsed = matter(raw);
-  const result = frontmatterSchema.safeParse(parsed.data);
+  const fm = extractFrontmatter(raw);
+  const result = frontmatterSchema.safeParse(fm.data);
   if (!result.success) {
-    throw new Error(`Invalid frontmatter in ${filepath}: ${result.error.message}`);
+    const issue = result.error.issues[0]?.message ?? 'unknown error';
+    throw new Error(`Invalid frontmatter in ${filepath}: ${issue}`);
   }
   return {
     filepath,
     frontmatter: result.data,
-    body: parsed.content,
+    body: fm.body,
   };
 }
 
@@ -35,6 +44,10 @@ function filenameMatchesDocument(doc: ParsedDoc): boolean {
   return stem === id.slice('task-'.length);
 }
 
+/**
+ * @deprecated Use `resolveAndLoad` and `Diagnostic` instead. The
+ * throwing v0.1.0 API will be removed in 0.4.0.
+ */
 export async function parseAll(input: string | URL): Promise<ParsedDoc[]> {
   const rootDir = input instanceof URL ? fileURLToPath(input) : input;
   const docs: ParsedDoc[] = [];

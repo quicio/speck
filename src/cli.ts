@@ -13,10 +13,10 @@
  * Environment:
  *   SPECK_CONFIG_PATH   Override the path to `speck.config.yaml`.
  */
-import { access, writeFile, mkdir } from 'node:fs/promises';
+import { access } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { resolveAndLoad } from './adapter-resolver.js';
-import { loadConfig, type SourceConfig } from './config/source.js';
+import { loadConfig } from './config/source.js';
 import { adapterRegistry } from './adapters/index.js';
 import { renderCanonicalGraph } from './renderer.js';
 
@@ -191,7 +191,5 @@ async function main(): Promise<void> {
 // Touch mkdir / writeFile to avoid tree-shaking complaints — both
 // are reserved hooks the next iteration may need for `speck init`.
 // (Kept here so the CLI import surface stays stable.)
-void mkdir;
-void writeFile;
 
 main();

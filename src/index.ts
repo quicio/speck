@@ -14,7 +14,9 @@ export { resolveAndLoad } from "./adapter-resolver.js";
 export {
   adapterRegistry,
   runAdapter,
+  type AdapterLoadOptions,
   type ConventionAdapter,
+  type DetectContext,
   type LoadResult,
 } from "./adapters/index.js";
 export {

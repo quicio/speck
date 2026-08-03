@@ -176,6 +176,86 @@ describe('runAdapter', () => {
     expect(r.artifacts).toEqual([]);
   });
 
+  it('times out a hanging adapter that ignores the signal entirely', async () => {
+    // The adapter never checks opts.signal and never resolves.
+    const hung: ConventionAdapter = {
+      id: 'hung',
+      displayName: 'H',
+      detect: async () => true,
+      load: () => new Promise<LoadResult>(() => {}),
+    };
+    const started = Date.now();
+    const r = await runAdapter(hung, '/tmp', { signal: AbortSignal.timeout(40) });
+    const elapsed = Date.now() - started;
+    // 2x slack for slow CI machines; the signal is the actual upper bound.
+    expect(elapsed).toBeLessThan(40 * 2 + 200);
+    expect(r.artifacts).toEqual([]);
+    expect(r.relations).toEqual([]);
+    expect(r.diagnostics).toHaveLength(1);
+    expect(r.diagnostics[0]?.code).toBe('hung/timeout');
+    expect(r.diagnostics[0]?.severity).toBe('warning');
+  });
+
+  it('passes the AbortSignal down to adapter.load()', async () => {
+    let seenSignal: AbortSignal | undefined;
+    const probe: ConventionAdapter = {
+      id: 'probe',
+      displayName: 'P',
+      detect: async () => true,
+      load: (_root: string, opts: AdapterLoadOptions) => {
+        seenSignal = opts.signal;
+        return Promise.resolve({ artifacts: [], relations: [], diagnostics: [] });
+      },
+    };
+    const controller = new AbortController();
+    await runAdapter(probe, '/tmp', { signal: controller.signal });
+    expect(seenSignal).toBe(controller.signal);
+  });
+
+  it('uses DEFAULT_ADAPTER_TIMEOUT_MS when no signal is supplied', async () => {
+    let seenSignal: AbortSignal | undefined;
+    const probe: ConventionAdapter = {
+      id: 'probe2',
+      displayName: 'P',
+      detect: async () => true,
+      load: (_root: string, opts: AdapterLoadOptions) => {
+        seenSignal = opts.signal;
+        return Promise.resolve({ artifacts: [], relations: [], diagnostics: [] });
+      },
+    };
+    await runAdapter(probe, '/tmp');
+    expect(seenSignal).toBeInstanceOf(AbortSignal);
+    expect(seenSignal?.aborted).toBe(false);
+  });
+
+  it('removes its abort listener after a successful load', async () => {
+    type SignalLike = {
+      addEventListener(t: 'abort', h: () => void, o?: { once?: boolean }): void;
+      removeEventListener(t: 'abort', h: () => void): void;
+      aborted: boolean;
+    };
+    const listeners: Array<{ type: string; handler: () => void }> = [];
+    const fakeSignal: SignalLike = {
+      aborted: false,
+      addEventListener(type, handler) {
+        listeners.push({ type, handler });
+      },
+      removeEventListener(type, handler) {
+        const i = listeners.findIndex((l) => l.type === type && l.handler === handler);
+        if (i >= 0) listeners.splice(i, 1);
+      },
+    };
+
+    const adapter: ConventionAdapter = {
+      id: 'cleanup',
+      displayName: 'C',
+      detect: async () => true,
+      load: () => Promise.resolve({ artifacts: [], relations: [], diagnostics: [] }),
+    };
+    await runAdapter(adapter, '/tmp', { signal: fakeSignal as unknown as AbortSignal });
+    expect(listeners).toHaveLength(0);
+  });
+
   it('DEFAULT_ADAPTER_TIMEOUT_MS is 5 s', () => {
     expect(DEFAULT_ADAPTER_TIMEOUT_MS).toBe(5_000);
   });
