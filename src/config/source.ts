@@ -69,7 +69,6 @@ export async function loadConfig(
   root: string,
   options: { configPath?: string; envPath?: string } = {},
 ): Promise<LoadConfigResult> {
-  // biome-ignore lint/complexity/useLiteralKeys: env var keys must be strings.
   const envVar = (process.env as Record<string, string | undefined>)['SPECK_CONFIG_PATH'];
   const envPath = options.envPath ?? envVar;
   const configPath = options.configPath ?? envPath ?? join(root, DEFAULT_CONFIG_NAME);

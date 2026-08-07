@@ -169,12 +169,22 @@ class SpeckNativeAdapter implements ConventionAdapter {
     return false;
   }
 
-  async load(root: string, _opts: AdapterLoadOptions): Promise<LoadResult> {
+  async load(root: string, opts: AdapterLoadOptions): Promise<LoadResult> {
+    const signal = opts.signal;
     const rootDir = root;
     const docs: ParsedDoc[] = [];
     const fileDiagnostics: Diagnostic[] = [];
+    const timedOut = (): Diagnostic => ({
+      severity: 'warning',
+      code: `${this.id}/timeout`,
+      message: `Adapter '${this.id}' timed out while indexing ${rootDir}`,
+      adapterId: this.id,
+    });
 
     for (const dir of TRACKED_DIRS) {
+      if (signal?.aborted) {
+        return { artifacts: [], relations: [], diagnostics: [timedOut()] };
+      }
       let entries: import('node:fs').Dirent[] = [];
       try {
         entries = await readdir(join(rootDir, dir), { withFileTypes: true });
@@ -182,6 +192,9 @@ class SpeckNativeAdapter implements ConventionAdapter {
         continue;
       }
       for (const f of entries) {
+        if (signal?.aborted) {
+          return { artifacts: [], relations: [], diagnostics: [timedOut()] };
+        }
         if (!f.isFile() || !f.name.endsWith('.md') || f.name.startsWith('_')) continue;
         const fullPath = join(rootDir, dir, f.name);
         const result = await parseOne(fullPath);

@@ -32,6 +32,8 @@ export const ARTIFACT_KINDS = [
   'openspec-scenario',
   // Universal
   'external-code-ref',
+  // Plugin examples
+  'release-note',
 ] as const;
 
 export type ArtifactKind = (typeof ARTIFACT_KINDS)[number];

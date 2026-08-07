@@ -108,7 +108,6 @@ describe("cross-convention CLI integration", () => {
     }, {});
     expect(counts['speck-native']).toBeGreaterThan(0);
     expect(counts['github-spec-kit']).toBeGreaterThan(0);
-    // biome-ignore lint/complexity/useLiteralKeys: TS strict requires brackets.
     expect(counts['openspec']).toBeGreaterThan(0);
     expect(parsed.relations.length).toBeGreaterThan(0);
     expect(parsed.diagnostics).toEqual([]);

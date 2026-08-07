@@ -37,6 +37,10 @@ export interface ResolveAndLoadOptions {
   config?: SourceConfig | null | undefined;
   /** CLI flag override. */
   cliFlag?: string | undefined;
+  /** Forwarded to every adapter via `AdapterLoadOptions.signal`.
+   *  When the signal aborts, hung adapters resolve to a timeout
+   *  `LoadResult` instead of blocking the CLI indefinitely. */
+  signal?: AbortSignal;
 }
 
 export async function resolveAndLoad(
@@ -55,7 +59,9 @@ export async function resolveAndLoad(
   for (const id of ids) {
     const adapter = adapterRegistry.get(id);
     if (!adapter) continue;
-    const result = await runAdapter(adapter, root, {});
+    const adapterOpts: { signal?: AbortSignal } = {};
+    if (options.signal) adapterOpts.signal = options.signal;
+    const result = await runAdapter(adapter, root, adapterOpts);
     perAdapterResults.push(toGraph(result, adapter.id));
   }
 

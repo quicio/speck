@@ -54,9 +54,16 @@ export const DEFAULT_ADAPTER_TIMEOUT_MS = 5_000;
 /**
  * Run an adapter with a timeout and convert thrown errors into
  * Diagnostics. The function always resolves to a `LoadResult`; it
- * never throws for per-adapter errors. If the signal aborts before
- * `load()` resolves, returns `partial` plus a `<adapterId>/timeout`
- * warning.
+ * never throws for per-adapter errors.
+ *
+ * Mechanism:
+ *  1. Build an effective `AbortSignal` (caller's signal, otherwise
+ *     `AbortSignal.timeout(DEFAULT_ADAPTER_TIMEOUT_MS)`).
+ *  2. Pass it down via `AdapterLoadOptions` so cooperative adapters
+ *     can short-circuit at any checkpoint.
+ *  3. Race `adapter.load()` against a signal-driven rejection so a
+ *     hung adapter that never checks the signal still resolves to
+ *     the documented timeout `LoadResult` instead of blocking forever.
  */
 export async function runAdapter(
   adapter: ConventionAdapter,
@@ -65,8 +72,23 @@ export async function runAdapter(
 ): Promise<LoadResult> {
   const timeoutMs = DEFAULT_ADAPTER_TIMEOUT_MS;
   const signal = opts.signal ?? AbortSignal.timeout(timeoutMs);
+  const optsWithSignal: AdapterLoadOptions = { ...opts, signal };
+
+  let onAbort: (() => void) | undefined;
+  const abortPromise = new Promise<never>((_, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason ?? new Error('aborted'));
+      return;
+    }
+    onAbort = () => reject(signal.reason ?? new Error('aborted'));
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+
   try {
-    const result = await adapter.load(root, opts);
+    const result = await Promise.race([
+      adapter.load(root, optsWithSignal),
+      abortPromise,
+    ]);
     return result;
   } catch (err) {
     if (err instanceof CanonicalSchemaError) {
@@ -94,6 +116,8 @@ export async function runAdapter(
       relations: [],
       diagnostics: [error(adapter.id, `${adapter.id}/load-error`, `Adapter threw: ${message}`)],
     };
+  } finally {
+    if (onAbort) signal.removeEventListener('abort', onAbort);
   }
 }
 
